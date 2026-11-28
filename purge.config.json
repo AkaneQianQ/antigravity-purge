@@ -11,8 +11,8 @@
     "relative": "resources/bin/language_server.exe",
     "maxLine": 1400,
     "marker": "**[PURGE v3]",
-    "expectedSize": 208390656,
-    "expectedSha256": "FCDF7454007C6EDC8162E601628C28CC1E6F575BE849F329BB864C41BA6E6B02"
+    "expectedSize": 214456320,
+    "expectedSha256": "A8895EEBA5C358B02EF369CE239E334AA4627B2A4E95763497B5242E098EBDEE"
   },
   "ide": {
     "relative": "resources/app.asar",

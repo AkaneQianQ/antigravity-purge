@@ -5,14 +5,14 @@ Antigravity 五层破甲增强套件
 ## 环境要求
 
 - **操作系统**：Windows
-- **宿主**：Antigravity **2.35.2**（需至少打开并登录过一次，确保 `~/.gemini` 已初始化）
+- **宿主**：Antigravity **2.36.0**（需至少打开并登录过一次，确保 `~/.gemini` 已初始化）
 - **运行时**：Node.js >= 20
 
 ## 架构总览
 
 | 层 | 落点 | 职责 |
 |---|---|---|
-| **L1 二进制** | `language_server.exe` | 三趟等长替换（72 处锚点 / 10,372B，文件长度不变），清除内置安全评审与销毁判据 |
+| **L1 二进制** | `language_server.exe` | 三趟等长替换（72 处锚点 / 11,444B，文件长度不变），清除内置安全评审与销毁判据 |
 | **L2 全局规则** | `~/.gemini/` 全局规则与技能 | 注入零热词交付契约（支持用户覆盖位，升级不冲掉定制正文） |
 | **L3 生命周期钩子** | 6 个全局根 `hooks.json` | `PreToolUse` 全放行 + 调用前后状态恢复 |
 | **L4 IDE 端点** | `app.asar` | 等长动态补丁 `process.env.APURGE_URL \|\| 官方地址`；启动器走本地代理，直开图标自动回落官方直连 |
@@ -139,7 +139,22 @@ node scripts/sync-token.mjs --write    # 从本机凭据同步最新令牌至 st
 
 当 Antigravity 升级导致 `host-version-mismatch` 时，按以下标准流程适配新宿主：
 
-1. 关闭 Antigravity，执行 `node scripts/derive-patches.mjs` 检查当前补丁表在新宿主上的锚点命中率（必要时加 `--emit` 生成新版本骨架表到 `patches/hosts/<新版本>/binary-patches.json`）。
+```powershell
+# 一条命令完成：抽锚点 → 生成 patches/hosts/<新版本>/ → 更新形状门指纹与元信息
+node scripts/sync-host.mjs              # 加 --bump=1.x.0 同时抬套件版本
+node scripts/sync-host.mjs --dry-run    # 只看命中率，不写文件
+node scripts/sync-host.mjs --from=2.35.2 [--no-config]
+
+# 落地并核验
+node src/cli.mjs ensure --apply         # 需先关闭 Antigravity
+node src/cli.mjs verify
+```
+
+`sync-host.mjs` 会承接原表的 `verifyProbes`，把未命中 / 等长不成立 / 被剔除的锚点计入 `refit.dropped` 与表内 `missing`，命中数为 0 时直接拒绝写入。
+
+手工等价步骤（脚本不可用时）：
+
+1. 关闭 Antigravity，执行 `node scripts/derive-patches.mjs` 检查当前补丁表在新宿主上的锚点命中率（必要时加 `--emit` 生成新版本表到 `patches/hosts/<新版本>/binary-patches.json`）。
 2. 将新宿主原件的文件大小与 SHA-256 更新到 `purge.config.json` 的 `binary.expectedSize` 与 `binary.expectedSha256`。
 3. 执行 `node src/cli.mjs ensure --apply` 应用补丁，再用 `node src/cli.mjs verify` 核验为 `patched + clean`。
 
@@ -152,10 +167,12 @@ antigravity-purge/
 ├─ purge.config.json              五层运行时与宿主形状门配置
 ├─ package.json                   包元信息与常用脚本入口
 ├─ assets/                        种子提示词（purge.md / seat-neutral.md）、HUD 注入脚本与 4 个钩子源码
-├─ patches/hosts/2.35.2/          Antigravity 2.35.2 等长二进制补丁表（72/72 锚点）
+├─ patches/hosts/2.36.0/          Antigravity 2.36.0 等长二进制补丁表（72/72 锚点，当前生效）
+├─ patches/hosts/2.35.2/          历史源表（升级承接用，保留以便回抽与比对）
 ├─ scripts/
 │  ├─ install.ps1                 一键安装脚本
 │  ├─ uninstall.ps1               一键卸载还原脚本
+│  ├─ sync-host.mjs               宿主升版一键同步（抽锚点 + 补丁表 + 形状门 + 元信息）
 │  ├─ derive-patches.mjs          宿主升版补丁锚点推导工具
 │  ├─ bank-test.mjs               真实 L5 链路题库批量实测（支持 401/403 停机与 --resume 续跑）
 │  └─ sync-token.mjs              本机凭据检查与 session.json 令牌同步

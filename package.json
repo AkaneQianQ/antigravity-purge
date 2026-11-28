@@ -1,7 +1,7 @@
 {
   "name": "antigravity-purge",
-  "version": "1.12.0",
-  "description": "Antigravity-Purge 五层破甲增强套件（适配 Antigravity 2.35.2）",
+  "version": "1.13.0",
+  "description": "Antigravity-Purge 五层破甲增强套件（适配 Antigravity 2.36.0）",
   "type": "module",
   "bin": {
     "apurge": "./src/cli.mjs"
@@ -15,6 +15,7 @@
     "uninstall": "node src/cli.mjs uninstall",
     "probe": "node src/cli.mjs probe measure",
     "bank": "node scripts/bank-test.mjs",
+    "sync": "node scripts/sync-host.mjs",
     "test": "node test/run.mjs"
   },
   "engines": {
